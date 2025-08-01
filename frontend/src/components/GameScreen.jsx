@@ -92,42 +92,63 @@ const GameScreen = () => {
     };
   }, []);
 
-  // Spawn hearts and powerups periodically
+  // Spawn hearts and powerups across the world
   useEffect(() => {
     if (gameState === 'playing') {
       const heartInterval = setInterval(() => {
-        // Place hearts on platforms or ground
-        const platformOrGround = Math.random() > 0.3 ? 
-          PLATFORMS[Math.floor(Math.random() * PLATFORMS.length)] : 
-          { x: Math.random() * (CANVAS_WIDTH - 50), y: GROUND_Y, width: 0, height: 0 };
+        // Create hearts across the world, focusing on areas near the player
+        const playerWorldX = player.x;
+        const spawnRangeStart = Math.max(0, playerWorldX - 400);
+        const spawnRangeEnd = Math.min(WORLD_WIDTH, playerWorldX + 1200);
         
-        setHearts(prev => [...prev, {
-          id: Date.now(),
-          x: platformOrGround.x + Math.random() * Math.max(20, platformOrGround.width - 20),
-          y: platformOrGround.y - 25,
-          width: 20,
-          height: 20,
-        }]);
-      }, 1500);
+        // Find platforms in spawn range
+        const nearbyPlatforms = PLATFORMS.filter(p => 
+          p.x >= spawnRangeStart && p.x <= spawnRangeEnd
+        );
+        
+        if (nearbyPlatforms.length > 0 || Math.random() > 0.7) {
+          const platformOrGround = Math.random() > 0.3 && nearbyPlatforms.length > 0 ? 
+            nearbyPlatforms[Math.floor(Math.random() * nearbyPlatforms.length)] : 
+            { x: spawnRangeStart + Math.random() * (spawnRangeEnd - spawnRangeStart - 50), y: GROUND_Y, width: 50, height: 0 };
+          
+          setHearts(prev => [...prev, {
+            id: Date.now() + Math.random(),
+            x: platformOrGround.x + Math.random() * Math.max(20, platformOrGround.width - 20),
+            y: platformOrGround.y - 25,
+            width: 20,
+            height: 20,
+          }]);
+        }
+      }, 1200);
 
-      // Spawn powerups less frequently
+      // Spawn powerups less frequently across the world
       const powerUpInterval = setInterval(() => {
-        const platform = PLATFORMS[Math.floor(Math.random() * PLATFORMS.length)];
-        setPowerUps(prev => [...prev, {
-          id: Date.now(),
-          x: platform.x + Math.random() * (platform.width - 25),
-          y: platform.y - 30,
-          width: 25,
-          height: 25,
-        }]);
-      }, 8000);
+        const playerWorldX = player.x;
+        const spawnRangeStart = Math.max(0, playerWorldX - 200);
+        const spawnRangeEnd = Math.min(WORLD_WIDTH, playerWorldX + 800);
+        
+        const nearbyPlatforms = PLATFORMS.filter(p => 
+          p.x >= spawnRangeStart && p.x <= spawnRangeEnd
+        );
+        
+        if (nearbyPlatforms.length > 0) {
+          const platform = nearbyPlatforms[Math.floor(Math.random() * nearbyPlatforms.length)];
+          setPowerUps(prev => [...prev, {
+            id: Date.now() + Math.random(),
+            x: platform.x + Math.random() * (platform.width - 25),
+            y: platform.y - 30,
+            width: 25,
+            height: 25,
+          }]);
+        }
+      }, 6000);
 
       return () => {
         clearInterval(heartInterval);
         clearInterval(powerUpInterval);
       };
     }
-  }, [gameState]);
+  }, [gameState, player.x]);
 
   // Game loop
   const gameLoop = useCallback(() => {
