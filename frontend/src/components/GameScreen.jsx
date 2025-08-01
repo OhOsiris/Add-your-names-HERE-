@@ -21,6 +21,7 @@ const GameScreen = () => {
     isPoweredUp: false,
     powerUpTimer: 0,
   });
+  const [camera, setCamera] = useState({ x: 0 });
   const [hearts, setHearts] = useState([]);
   const [powerUps, setPowerUps] = useState([]);
   const [keys, setKeys] = useState({});
