@@ -414,7 +414,7 @@ const GameScreen = () => {
                   <p className="text-lg text-rose-500">High Score: {highScore}</p>
                 </div>
                 <p className="text-rose-600 italic">
-                  "Every heart you collected represents how much I love you!" 💖
+                  "Every heart you collected represents how much I love you! The golden stars are special moments we share!" 💖⭐
                 </p>
                 <div className="flex gap-4">
                   <Button 
