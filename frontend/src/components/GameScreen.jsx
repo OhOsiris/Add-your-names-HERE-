@@ -73,20 +73,40 @@ const GameScreen = () => {
     };
   }, []);
 
-  // Spawn hearts periodically
+  // Spawn hearts and powerups periodically
   useEffect(() => {
     if (gameState === 'playing') {
       const heartInterval = setInterval(() => {
+        // Place hearts on platforms or ground
+        const platformOrGround = Math.random() > 0.3 ? 
+          PLATFORMS[Math.floor(Math.random() * PLATFORMS.length)] : 
+          { x: Math.random() * (CANVAS_WIDTH - 50), y: GROUND_Y, width: 0, height: 0 };
+        
         setHearts(prev => [...prev, {
           id: Date.now(),
-          x: CANVAS_WIDTH,
-          y: Math.random() * (GROUND_Y - 50) + 50,
+          x: platformOrGround.x + Math.random() * Math.max(20, platformOrGround.width - 20),
+          y: platformOrGround.y - 25,
           width: 20,
           height: 20,
         }]);
-      }, 2000);
+      }, 1500);
 
-      return () => clearInterval(heartInterval);
+      // Spawn powerups less frequently
+      const powerUpInterval = setInterval(() => {
+        const platform = PLATFORMS[Math.floor(Math.random() * PLATFORMS.length)];
+        setPowerUps(prev => [...prev, {
+          id: Date.now(),
+          x: platform.x + Math.random() * (platform.width - 25),
+          y: platform.y - 30,
+          width: 25,
+          height: 25,
+        }]);
+      }, 8000);
+
+      return () => {
+        clearInterval(heartInterval);
+        clearInterval(powerUpInterval);
+      };
     }
   }, [gameState]);
 
