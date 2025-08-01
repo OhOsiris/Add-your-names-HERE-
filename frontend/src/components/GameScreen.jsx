@@ -18,8 +18,11 @@ const GameScreen = () => {
     height: 30,
     velocityY: 0,
     isJumping: false,
+    isPoweredUp: false,
+    powerUpTimer: 0,
   });
   const [hearts, setHearts] = useState([]);
+  const [powerUps, setPowerUps] = useState([]);
   const [keys, setKeys] = useState({});
 
   const CANVAS_WIDTH = 800;
