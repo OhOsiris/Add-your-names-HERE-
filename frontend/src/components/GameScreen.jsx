@@ -440,7 +440,7 @@ const GameScreen = () => {
 
       <div className="mt-6 text-center max-w-md">
         <p className="text-sm text-rose-400 mb-2">
-          💡 Controls: Use Arrow Keys or WASD to move and jump!
+          💡 Controls: Use Arrow Keys or WASD to move and jump! Jump on platforms to reach higher hearts and find golden star powerups!
         </p>
         <p className="text-xs text-rose-300">
           Made with 💖 especially for you, my love!
