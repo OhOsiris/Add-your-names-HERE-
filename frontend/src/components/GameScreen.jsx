@@ -340,8 +340,11 @@ const GameScreen = () => {
       height: 30,
       velocityY: 0,
       isJumping: false,
+      isPoweredUp: false,
+      powerUpTimer: 0,
     });
     setHearts([]);
+    setPowerUps([]);
   };
 
   const endGame = () => {
