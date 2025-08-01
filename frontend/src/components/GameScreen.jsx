@@ -28,6 +28,7 @@ const GameScreen = () => {
 
   const CANVAS_WIDTH = 800;
   const CANVAS_HEIGHT = 400;
+  const WORLD_WIDTH = 3200; // 4x wider world
   const GRAVITY = 0.8;
   const JUMP_FORCE = -15;
   const GROUND_Y = 350;
@@ -35,15 +36,32 @@ const GameScreen = () => {
   const HEART_COLOR = '#ff1744'; // Red hearts
   const POWERUP_COLOR = '#ffd700'; // Gold for powerups
   
-  // Platform definitions
+  // Extended platform definitions across the wider world
   const PLATFORMS = [
+    // Starting area
     { x: 150, y: 280, width: 100, height: 15 },
     { x: 300, y: 220, width: 120, height: 15 },
     { x: 500, y: 260, width: 80, height: 15 },
     { x: 650, y: 200, width: 100, height: 15 },
-    { x: 400, y: 160, width: 150, height: 15 },
-    { x: 100, y: 180, width: 90, height: 15 },
-    { x: 600, y: 120, width: 110, height: 15 },
+    
+    // Middle section
+    { x: 850, y: 240, width: 120, height: 15 },
+    { x: 1050, y: 180, width: 100, height: 15 },
+    { x: 1200, y: 160, width: 150, height: 15 },
+    { x: 1400, y: 220, width: 90, height: 15 },
+    { x: 1600, y: 280, width: 110, height: 15 },
+    { x: 1800, y: 200, width: 120, height: 15 },
+    
+    // Advanced section
+    { x: 2000, y: 160, width: 80, height: 15 },
+    { x: 2150, y: 120, width: 100, height: 15 },
+    { x: 2350, y: 180, width: 120, height: 15 },
+    { x: 2550, y: 240, width: 90, height: 15 },
+    { x: 2750, y: 140, width: 130, height: 15 },
+    { x: 2950, y: 200, width: 100, height: 15 },
+    
+    // Final area
+    { x: 3100, y: 160, width: 80, height: 15 },
   ];
 
   // Game initialization
