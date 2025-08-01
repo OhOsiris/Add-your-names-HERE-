@@ -392,7 +392,7 @@ const GameScreen = () => {
                 <h2 className="text-3xl font-bold text-rose-700">Ready to Play?</h2>
                 <p className="text-rose-600 max-w-md">
                   Help our lovely girl collect hearts! Use arrow keys or WASD to move and jump.
-                  Collect as many hearts as you can! 💕
+                  Jump on brown platforms to reach higher hearts! Look for golden star powerups to become SUPER RAMSHA! 💕⭐
                 </p>
                 <Button 
                   onClick={startGame}
