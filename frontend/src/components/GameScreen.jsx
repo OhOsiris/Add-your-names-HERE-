@@ -125,20 +125,41 @@ const GameScreen = () => {
     ctx.fillStyle = '#90EE90'; // Light green
     ctx.fillRect(0, GROUND_Y, CANVAS_WIDTH, CANVAS_HEIGHT - GROUND_Y);
 
+    // Draw platforms
+    ctx.fillStyle = '#8B4513'; // Brown platforms
+    PLATFORMS.forEach(platform => {
+      ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+      // Add platform highlight
+      ctx.fillStyle = '#DEB887';
+      ctx.fillRect(platform.x, platform.y, platform.width, 3);
+      ctx.fillStyle = '#8B4513';
+    });
+
     if (gameState === 'playing') {
-      // Update player physics
+      // Update player physics and platform collision
       setPlayer(prev => {
         let newPlayer = { ...prev };
         
+        // Handle powerup timer
+        if (newPlayer.powerUpTimer > 0) {
+          newPlayer.powerUpTimer -= 1;
+          if (newPlayer.powerUpTimer <= 0) {
+            newPlayer.isPoweredUp = false;
+            newPlayer.width = 30;
+            newPlayer.height = 30;
+          }
+        }
+        
         // Handle movement
+        const moveSpeed = newPlayer.isPoweredUp ? 7 : 5;
         if (keys['arrowleft'] || keys['a']) {
-          newPlayer.x = Math.max(0, newPlayer.x - 5);
+          newPlayer.x = Math.max(0, newPlayer.x - moveSpeed);
         }
         if (keys['arrowright'] || keys['d']) {
-          newPlayer.x = Math.min(CANVAS_WIDTH - newPlayer.width, newPlayer.x + 5);
+          newPlayer.x = Math.min(CANVAS_WIDTH - newPlayer.width, newPlayer.x + moveSpeed);
         }
         if ((keys['arrowup'] || keys['w'] || keys[' ']) && !newPlayer.isJumping) {
-          newPlayer.velocityY = JUMP_FORCE;
+          newPlayer.velocityY = newPlayer.isPoweredUp ? JUMP_FORCE * 1.2 : JUMP_FORCE;
           newPlayer.isJumping = true;
         }
 
@@ -146,23 +167,41 @@ const GameScreen = () => {
         newPlayer.velocityY += GRAVITY;
         newPlayer.y += newPlayer.velocityY;
 
+        // Platform collision detection
+        let onPlatform = false;
+        
+        // Check collision with platforms
+        PLATFORMS.forEach(platform => {
+          if (newPlayer.x < platform.x + platform.width &&
+              newPlayer.x + newPlayer.width > platform.x &&
+              newPlayer.y + newPlayer.height > platform.y &&
+              newPlayer.y + newPlayer.height < platform.y + platform.height + 10 &&
+              newPlayer.velocityY > 0) {
+            newPlayer.y = platform.y - newPlayer.height;
+            newPlayer.velocityY = 0;
+            newPlayer.isJumping = false;
+            onPlatform = true;
+          }
+        });
+
         // Ground collision
         if (newPlayer.y >= GROUND_Y - newPlayer.height) {
           newPlayer.y = GROUND_Y - newPlayer.height;
           newPlayer.velocityY = 0;
           newPlayer.isJumping = false;
+          onPlatform = true;
         }
 
         return newPlayer;
       });
 
-      // Update hearts
-      setHearts(prev => prev
-        .map(heart => ({ ...heart, x: heart.x - 3 }))
-        .filter(heart => heart.x > -heart.width)
-      );
+      // Update hearts (remove old ones)
+      setHearts(prev => prev.filter(heart => Date.now() - heart.id < 15000));
+      
+      // Update powerups (remove old ones)
+      setPowerUps(prev => prev.filter(powerUp => Date.now() - powerUp.id < 20000));
 
-      // Check collisions
+      // Check heart collisions
       setHearts(prev => {
         const remainingHearts = [];
         let scoreIncrease = 0;
@@ -174,7 +213,7 @@ const GameScreen = () => {
             player.y < heart.y + heart.height &&
             player.y + player.height > heart.y
           ) {
-            scoreIncrease += 10;
+            scoreIncrease += player.isPoweredUp ? 20 : 10; // Double points when powered up
           } else {
             remainingHearts.push(heart);
           }
@@ -186,17 +225,57 @@ const GameScreen = () => {
 
         return remainingHearts;
       });
+
+      // Check powerup collisions
+      setPowerUps(prev => {
+        const remainingPowerUps = [];
+
+        prev.forEach(powerUp => {
+          if (
+            player.x < powerUp.x + powerUp.width &&
+            player.x + player.width > powerUp.x &&
+            player.y < powerUp.y + powerUp.height &&
+            player.y + player.height > powerUp.y
+          ) {
+            // Activate powerup
+            setPlayer(prevPlayer => ({
+              ...prevPlayer,
+              isPoweredUp: true,
+              powerUpTimer: 300, // 5 seconds at 60fps
+              width: 45,
+              height: 45,
+            }));
+          } else {
+            remainingPowerUps.push(powerUp);
+          }
+        });
+
+        return remainingPowerUps;
+      });
     }
 
     // Draw player (cute girl character)
-    ctx.fillStyle = PLAYER_COLOR;
-    ctx.fillRect(player.x, player.y, player.width, player.height);
+    const playerSize = player.isPoweredUp ? 45 : 30;
+    ctx.fillStyle = player.isPoweredUp ? '#ff1493' : PLAYER_COLOR; // Brighter pink when powered up
+    ctx.fillRect(player.x, player.y, playerSize, playerSize);
     
-    // Draw simple face
+    // Draw simple face (adjusted for size)
     ctx.fillStyle = '#000';
-    ctx.fillRect(player.x + 8, player.y + 8, 3, 3); // Left eye
-    ctx.fillRect(player.x + 19, player.y + 8, 3, 3); // Right eye
-    ctx.fillRect(player.x + 12, player.y + 18, 6, 2); // Smile
+    const eyeSize = player.isPoweredUp ? 4 : 3;
+    const faceScale = player.isPoweredUp ? 1.5 : 1;
+    ctx.fillRect(player.x + 8 * faceScale, player.y + 8 * faceScale, eyeSize, eyeSize); // Left eye
+    ctx.fillRect(player.x + (19 * faceScale), player.y + 8 * faceScale, eyeSize, eyeSize); // Right eye
+    ctx.fillRect(player.x + 12 * faceScale, player.y + 18 * faceScale, 6 * faceScale, 2); // Smile
+    
+    // Add sparkles when powered up
+    if (player.isPoweredUp) {
+      ctx.fillStyle = '#ffd700';
+      for (let i = 0; i < 3; i++) {
+        const sparkleX = player.x + Math.random() * playerSize;
+        const sparkleY = player.y + Math.random() * playerSize;
+        ctx.fillRect(sparkleX, sparkleY, 2, 2);
+      }
+    }
 
     // Draw hearts
     hearts.forEach(heart => {
@@ -206,14 +285,33 @@ const GameScreen = () => {
       ctx.fillRect(heart.x + 5, heart.y + 2, heart.width - 10, 8);
     });
 
+    // Draw powerups (star shape)
+    powerUps.forEach(powerUp => {
+      ctx.fillStyle = POWERUP_COLOR;
+      // Simple star as diamond + cross
+      ctx.fillRect(powerUp.x + 10, powerUp.y + 5, 5, 15); // Vertical line
+      ctx.fillRect(powerUp.x + 5, powerUp.y + 10, 15, 5); // Horizontal line
+      // Add glow effect
+      ctx.fillStyle = '#ffff00';
+      ctx.fillRect(powerUp.x + 11, powerUp.y + 6, 3, 13);
+      ctx.fillRect(powerUp.x + 6, powerUp.y + 11, 13, 3);
+    });
+
     // Draw UI
     ctx.fillStyle = '#fff';
     ctx.font = '20px monospace';
     ctx.fillText(`Hearts: ${score}`, 20, 30);
     ctx.fillText(`High Score: ${highScore}`, 20, 55);
+    
+    // Show powerup status
+    if (player.isPoweredUp) {
+      ctx.fillStyle = '#ffd700';
+      ctx.font = '16px monospace';
+      ctx.fillText(`SUPER RAMSHA! ${Math.ceil(player.powerUpTimer / 60)}s`, 20, 80);
+    }
 
     gameLoopRef.current = requestAnimationFrame(gameLoop);
-  }, [gameState, player, hearts, keys, score, highScore]);
+  }, [gameState, player, hearts, powerUps, keys, score, highScore]);
 
   // Start/stop game loop
   useEffect(() => {
