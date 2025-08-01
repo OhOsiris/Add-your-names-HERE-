@@ -157,22 +157,56 @@ const GameScreen = () => {
 
     const ctx = canvas.getContext('2d');
     
+    // Update camera to follow player (with some offset)
+    setCamera(prevCamera => {
+      const targetCameraX = Math.max(0, Math.min(WORLD_WIDTH - CANVAS_WIDTH, player.x - CANVAS_WIDTH / 3));
+      // Smooth camera movement
+      const newCameraX = prevCamera.x + (targetCameraX - prevCamera.x) * 0.1;
+      return { x: newCameraX };
+    });
+
     // Clear canvas
     ctx.fillStyle = '#87CEEB'; // Sky blue background
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     
-    // Draw ground
+    // Draw clouds in background (parallax effect)
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 8; i++) {
+      const cloudX = (i * 400) - (camera.x * 0.3) % (WORLD_WIDTH * 0.3);
+      const cloudY = 50 + (i % 3) * 30;
+      if (cloudX > -100 && cloudX < CANVAS_WIDTH + 100) {
+        // Simple cloud shape
+        ctx.beginPath();
+        ctx.arc(cloudX, cloudY, 20, 0, Math.PI * 2);
+        ctx.arc(cloudX + 25, cloudY, 25, 0, Math.PI * 2);
+        ctx.arc(cloudX + 50, cloudY, 20, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    
+    // Draw ground extending across the world
     ctx.fillStyle = '#90EE90'; // Light green
-    ctx.fillRect(0, GROUND_Y, CANVAS_WIDTH, CANVAS_HEIGHT - GROUND_Y);
+    ctx.fillRect(-camera.x, GROUND_Y, WORLD_WIDTH, CANVAS_HEIGHT - GROUND_Y);
+    
+    // Add ground texture/pattern
+    ctx.fillStyle = '#7CCD7C';
+    for (let x = 0; x < WORLD_WIDTH; x += 40) {
+      if (x - camera.x > -40 && x - camera.x < CANVAS_WIDTH + 40) {
+        ctx.fillRect(x - camera.x, GROUND_Y + 10, 20, 5);
+      }
+    }
 
-    // Draw platforms
+    // Draw platforms (only visible ones for performance)
     ctx.fillStyle = '#8B4513'; // Brown platforms
     PLATFORMS.forEach(platform => {
-      ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
-      // Add platform highlight
-      ctx.fillStyle = '#DEB887';
-      ctx.fillRect(platform.x, platform.y, platform.width, 3);
-      ctx.fillStyle = '#8B4513';
+      const screenX = platform.x - camera.x;
+      if (screenX > -platform.width && screenX < CANVAS_WIDTH) {
+        ctx.fillRect(screenX, platform.y, platform.width, platform.height);
+        // Add platform highlight
+        ctx.fillStyle = '#DEB887';
+        ctx.fillRect(screenX, platform.y, platform.width, 3);
+        ctx.fillStyle = '#8B4513';
+      }
     });
 
     if (gameState === 'playing') {
@@ -196,7 +230,7 @@ const GameScreen = () => {
           newPlayer.x = Math.max(0, newPlayer.x - moveSpeed);
         }
         if (keys['arrowright'] || keys['d']) {
-          newPlayer.x = Math.min(CANVAS_WIDTH - newPlayer.width, newPlayer.x + moveSpeed);
+          newPlayer.x = Math.min(WORLD_WIDTH - newPlayer.width, newPlayer.x + moveSpeed);
         }
         if ((keys['arrowup'] || keys['w'] || keys[' ']) && !newPlayer.isJumping) {
           newPlayer.velocityY = newPlayer.isPoweredUp ? JUMP_FORCE * 1.2 : JUMP_FORCE;
@@ -235,11 +269,14 @@ const GameScreen = () => {
         return newPlayer;
       });
 
-      // Update hearts (remove old ones)
-      setHearts(prev => prev.filter(heart => Date.now() - heart.id < 15000));
+      // Clean up distant hearts and powerups for performance
+      setHearts(prev => prev.filter(heart => 
+        Math.abs(heart.x - player.x) < 1000 && Date.now() - heart.id < 20000
+      ));
       
-      // Update powerups (remove old ones)
-      setPowerUps(prev => prev.filter(powerUp => Date.now() - powerUp.id < 20000));
+      setPowerUps(prev => prev.filter(powerUp => 
+        Math.abs(powerUp.x - player.x) < 1000 && Date.now() - powerUp.id < 25000
+      ));
 
       // Check heart collisions
       setHearts(prev => {
@@ -294,47 +331,54 @@ const GameScreen = () => {
       });
     }
 
-    // Draw player (cute girl character)
+    // Draw player (cute girl character) - adjust for camera
+    const playerScreenX = player.x - camera.x;
     const playerSize = player.isPoweredUp ? 45 : 30;
     ctx.fillStyle = player.isPoweredUp ? '#ff1493' : PLAYER_COLOR; // Brighter pink when powered up
-    ctx.fillRect(player.x, player.y, playerSize, playerSize);
+    ctx.fillRect(playerScreenX, player.y, playerSize, playerSize);
     
     // Draw simple face (adjusted for size)
     ctx.fillStyle = '#000';
     const eyeSize = player.isPoweredUp ? 4 : 3;
     const faceScale = player.isPoweredUp ? 1.5 : 1;
-    ctx.fillRect(player.x + 8 * faceScale, player.y + 8 * faceScale, eyeSize, eyeSize); // Left eye
-    ctx.fillRect(player.x + (19 * faceScale), player.y + 8 * faceScale, eyeSize, eyeSize); // Right eye
-    ctx.fillRect(player.x + 12 * faceScale, player.y + 18 * faceScale, 6 * faceScale, 2); // Smile
+    ctx.fillRect(playerScreenX + 8 * faceScale, player.y + 8 * faceScale, eyeSize, eyeSize); // Left eye
+    ctx.fillRect(playerScreenX + (19 * faceScale), player.y + 8 * faceScale, eyeSize, eyeSize); // Right eye
+    ctx.fillRect(playerScreenX + 12 * faceScale, player.y + 18 * faceScale, 6 * faceScale, 2); // Smile
     
     // Add sparkles when powered up
     if (player.isPoweredUp) {
       ctx.fillStyle = '#ffd700';
       for (let i = 0; i < 3; i++) {
-        const sparkleX = player.x + Math.random() * playerSize;
+        const sparkleX = playerScreenX + Math.random() * playerSize;
         const sparkleY = player.y + Math.random() * playerSize;
         ctx.fillRect(sparkleX, sparkleY, 2, 2);
       }
     }
 
-    // Draw hearts
+    // Draw hearts (only visible ones)
     hearts.forEach(heart => {
-      ctx.fillStyle = HEART_COLOR;
-      // Simple heart shape (rectangle with rounded top)
-      ctx.fillRect(heart.x + 2, heart.y + 5, heart.width - 4, heart.height - 5);
-      ctx.fillRect(heart.x + 5, heart.y + 2, heart.width - 10, 8);
+      const heartScreenX = heart.x - camera.x;
+      if (heartScreenX > -heart.width && heartScreenX < CANVAS_WIDTH) {
+        ctx.fillStyle = HEART_COLOR;
+        // Simple heart shape (rectangle with rounded top)
+        ctx.fillRect(heartScreenX + 2, heart.y + 5, heart.width - 4, heart.height - 5);
+        ctx.fillRect(heartScreenX + 5, heart.y + 2, heart.width - 10, 8);
+      }
     });
 
-    // Draw powerups (star shape)
+    // Draw powerups (only visible ones)
     powerUps.forEach(powerUp => {
-      ctx.fillStyle = POWERUP_COLOR;
-      // Simple star as diamond + cross
-      ctx.fillRect(powerUp.x + 10, powerUp.y + 5, 5, 15); // Vertical line
-      ctx.fillRect(powerUp.x + 5, powerUp.y + 10, 15, 5); // Horizontal line
-      // Add glow effect
-      ctx.fillStyle = '#ffff00';
-      ctx.fillRect(powerUp.x + 11, powerUp.y + 6, 3, 13);
-      ctx.fillRect(powerUp.x + 6, powerUp.y + 11, 13, 3);
+      const powerUpScreenX = powerUp.x - camera.x;
+      if (powerUpScreenX > -powerUp.width && powerUpScreenX < CANVAS_WIDTH) {
+        ctx.fillStyle = POWERUP_COLOR;
+        // Simple star as diamond + cross
+        ctx.fillRect(powerUpScreenX + 10, powerUp.y + 5, 5, 15); // Vertical line
+        ctx.fillRect(powerUpScreenX + 5, powerUp.y + 10, 15, 5); // Horizontal line
+        // Add glow effect
+        ctx.fillStyle = '#ffff00';
+        ctx.fillRect(powerUpScreenX + 11, powerUp.y + 6, 3, 13);
+        ctx.fillRect(powerUpScreenX + 6, powerUp.y + 11, 13, 3);
+      }
     });
 
     // Draw UI
@@ -342,6 +386,10 @@ const GameScreen = () => {
     ctx.font = '20px monospace';
     ctx.fillText(`Hearts: ${score}`, 20, 30);
     ctx.fillText(`High Score: ${highScore}`, 20, 55);
+    
+    // Show distance traveled
+    const distance = Math.floor(player.x / 10);
+    ctx.fillText(`Distance: ${distance}m`, CANVAS_WIDTH - 200, 30);
     
     // Show powerup status
     if (player.isPoweredUp) {
@@ -351,7 +399,7 @@ const GameScreen = () => {
     }
 
     gameLoopRef.current = requestAnimationFrame(gameLoop);
-  }, [gameState, player, hearts, powerUps, keys, score, highScore]);
+  }, [gameState, player, camera, hearts, powerUps, keys, score, highScore]);
 
   // Start/stop game loop
   useEffect(() => {
