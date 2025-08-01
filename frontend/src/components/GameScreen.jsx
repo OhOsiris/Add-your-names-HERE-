@@ -431,6 +431,7 @@ const GameScreen = () => {
       isPoweredUp: false,
       powerUpTimer: 0,
     });
+    setCamera({ x: 0 });
     setHearts([]);
     setPowerUps([]);
   };
